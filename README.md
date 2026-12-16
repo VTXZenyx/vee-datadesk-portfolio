@@ -1,5 +1,7 @@
 # VEE DataDesk — AI-Assisted Industrial Product Data Management
 
+[![Repository checks](https://github.com/VTXZenyx/vee-datadesk-portfolio/actions/workflows/checks.yml/badge.svg)](https://github.com/VTXZenyx/vee-datadesk-portfolio/actions/workflows/checks.yml)
+
 An independently developed research prototype exploring how artificial intelligence, structured data management and
 controlled business workflows can improve industrial product-data operations.
 
