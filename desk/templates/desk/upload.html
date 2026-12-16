@@ -1,0 +1,6 @@
+{% extends 'desk/base.html' %}{% block title %}Excel import{% endblock %}{% block content %}
+<a class="back" href="{% url 'transfers' workspace %}">‹ Excel</a>
+<div class="pagehead"><div><h1>Excel import</h1><p>Preview the source workbook before adding historical records. Nothing is added until you confirm.</p></div></div>
+<form class="panel narrow" method="post" enctype="multipart/form-data">{% csrf_token %}
+<div class="field"><label for="wb">Fictional workbook</label><input id="wb" name="workbook" type="file" accept=".xlsx" required aria-describedby="profile"><small id="profile">Data-only XLSX, one <code>Products</code> sheet with the version 1 column mapping, up to 500 rows and 2 MiB.</small></div>
+<div class="formbar"><button>Preview import</button></div></form>{% endblock %}

@@ -1,0 +1,1 @@
+{% with shared=item.shared_description %}{% if shared and not shared.acknowledged %}<label class="check confirm"><input type="checkbox" name="shared_description" value="confirmed" required>This is a separate product. Customers will see the same description as {{ shared.waiting_codes }} and tell them apart by product code.</label>{% endif %}{% endwith %}

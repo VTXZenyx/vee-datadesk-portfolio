@@ -1,0 +1,7 @@
+Supplier part,Description,Nominal (mm),Pack qty,Material,Unit price (NZD)
+AX-1902,Flat ring gasket 19 mm (fictional),19,50,CNAF-1,0.42
+AX-2002,Flat ring gasket 20 mm (fictional),20,50,CNAF-1,0.44
+AX-2052,Ring gasket 20.5 mm (fictional),"20,5",100,EPDM70,0.51
+AX-2502,Flat gasket 25 mm (fictional),25,25,CNAF-1,0.60
+AX-3202,Spiral wound 32 mm (fictional),=31+1,10,GR-316,4.10
+AX-4002,Full face 40 mm (fictional),40,10,CNAF-1,1.20

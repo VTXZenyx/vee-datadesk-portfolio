@@ -1,0 +1,35 @@
+{% extends 'desk/base.html' %}{% load desk_extras %}{% block title %}{% if conversation %}{{ title }}{% else %}Assistant{% endif %}{% endblock %}{% block bodyclass %}wide{% endblock %}{% block content %}
+<div class="deskchat{% if show_panel %} with-panel{% endif %}" data-recovery="{% if conversation %}{% url 'conversation' workspace conversation.pk %}{% else %}{% url 'conversation' workspace submission %}{% endif %}">
+<nav class="convlist" aria-label="Conversations">
+  <a class="button" href="{% url 'assistant' workspace %}">+ New conversation</a>
+  <h2>Recent</h2>
+  {% if recent %}<ul>{% for c in recent %}<li><a href="{% url 'conversation' workspace c.pk %}"{% if conversation and c.pk == conversation.pk %} aria-current="page"{% endif %}>{{ c.title }}<time>{{ c.updated|date:"d M, H:i" }}</time></a></li>{% endfor %}</ul>{% else %}<p class="minor">No conversations yet.</p>{% endif %}
+</nav>
+
+<section class="chatpane" aria-label="Assistant conversation">
+  <header class="chathead"><details class="convmenu"><summary>Conversations</summary><div><a class="button small" href="{% url 'assistant' workspace %}">+ New conversation</a>{% if recent %}<ul>{% for c in recent|slice:":10" %}<li><a href="{% url 'conversation' workspace c.pk %}"{% if conversation and c.pk == conversation.pk %} aria-current="page"{% endif %}>{{ c.title }}</a></li>{% endfor %}</ul>{% endif %}</div></details><h1>{% if conversation %}{{ title }}{% else %}Assistant{% endif %}</h1>{% include 'desk/_mode.html' %}</header>
+  <div class="thread" id="thread" aria-live="polite">
+  {% if not conversation_messages %}
+    <div class="welcome">
+      <h2>What would you like to do?</h2>
+      <p>Ask the way you'd ask a colleague. I can find and compare products, check what the supplier offers, and prepare a new product from one you already have.{% if provider.mode == 'live' %} AI reads your request; every fact comes from your own records.{% elif provider.mode == 'off' %}{% else %} Replies come from DataDesk's own rules (no AI model).{% endif %}</p>
+      {% if provider.mode == 'off' %}<p class="notice warn">The assistant is switched off. Use <a href="{% url 'new' workspace %}">Create product</a> and the <a href="{% url 'catalogue' workspace %}">catalogue</a>.</p>
+      {% else %}<div class="chips">{% for example in examples %}<form method="post" action="{% url 'assistant' workspace %}" data-chat>{% csrf_token %}<input type="hidden" name="submission" value="{{ submission }}"><input type="hidden" name="text" value="{{ example }}"><button class="chip" type="submit">{{ example }}</button></form>{% endfor %}</div>
+      <ol class="firststeps"><li><b>Ask</b>Find a product or describe a new one.</li><li><b>Apply</b>Suggestions wait beside the chat. Nothing is saved until you apply them.</li><li><b>Verify</b>You check each value against its source.</li><li><b>Approve</b>Someone else approves it, then it can go to customers.</li></ol>{% endif %}
+    </div>
+  {% endif %}
+  {% for m in conversation_messages %}{% include 'desk/_message.html' %}{% endfor %}
+  </div>
+  {% if provider.mode != 'off' %}<div class="composerbar">
+    <form method="post" action="{% if conversation %}{% url 'conversation_message' workspace conversation.pk %}{% else %}{% url 'assistant' workspace %}{% endif %}" data-chat>{% csrf_token %}<input type="hidden" name="submission" value="{{ submission }}">
+      <label for="reply" class="visually-hidden">Message</label>
+      <textarea id="reply" name="text" maxlength="1000" required rows="1" placeholder="{% if conversation %}Reply, or ask something else…{% else %}{% firstof examples.1 'Ask about a product' %}{% endif %}" autofocus></textarea>
+      <button type="submit">Send</button>
+    </form>
+    <div class="chat-progress"><span data-chat-status role="status"></span> <button type="button" data-chat-stop class="secondary small" hidden>Stop waiting</button></div>
+    <p class="hint">Enter to send · Shift+Enter for a new line · Fictional data only.</p>
+  </div>{% endif %}
+</section>
+
+{% if show_panel %}<aside class="sidepanel" aria-label="Product in progress">{% include 'desk/_draftpanel.html' %}</aside>{% endif %}
+</div>{% endblock %}

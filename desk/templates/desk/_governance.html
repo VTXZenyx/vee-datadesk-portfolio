@@ -1,0 +1,47 @@
+{% load desk_extras %}{% with g=governance %}{% if not g.public %}
+<section class="panel" id="data-issues"><header><h2>Data issues</h2><small>{{ g.open_issues|length }} open</small></header>
+{% if g.issues %}<ul class="issuelist">{% for issue in g.issues %}<li class="issue {{ issue.severity }}"><strong>{{ issue.description }}</strong><br>
+<small>{% for key, label in g.categories %}{% if key == issue.category %}{{ label }}{% endif %}{% endfor %} · {% if issue.severity == 'blocking' %}blocks approval{% else %}observation{% endif %} · <span class="status {% if issue.status == 'resolved' or issue.status == 'accepted' or issue.status == 'closed' %}approved{% else %}review{% endif %}">{{ issue.label }}</span>{% if issue.assignee %} · assigned to {{ issue.assignee.username }}{% endif %}</small>
+{% if issue.resolution %}<p class="muted">Resolution: {{ issue.resolution }}</p>{% endif %}
+{% if g.can_request or g.can_decide %}<details><summary>Update</summary><form method="post" action="{% url 'governance' workspace item.id %}">{% csrf_token %}<input type="hidden" name="action" value="issue_move"><input type="hidden" name="issue" value="{{ issue.pk }}">
+<div class="field"><label for="to-{{ issue.pk }}">Next step</label><select id="to-{{ issue.pk }}" name="to">{% if issue.status == 'resolved' or issue.status == 'accepted' or issue.status == 'closed' %}<option value="open">Reopen</option>{% else %}<option value="under_review">Under review</option><option value="resolution_proposed">Propose a resolution</option><option value="resolved">Resolved{% if issue.severity == 'blocking' %} (approver){% endif %}</option><option value="accepted">Accepted exception{% if issue.severity == 'blocking' %} (approver){% endif %}</option><option value="closed">Not an issue{% if issue.severity == 'blocking' %} (approver){% endif %}</option>{% endif %}</select></div>
+<div class="field"><label for="note-{{ issue.pk }}">Note</label><input id="note-{{ issue.pk }}" name="note" maxlength="300"></div>
+<div class="field"><label for="assignee-{{ issue.pk }}">Assign to (username, optional)</label><input id="assignee-{{ issue.pk }}" name="assignee" maxlength="150"></div>
+<button class="secondary">Update issue</button></form></details>{% endif %}</li>{% endfor %}</ul>
+<p class="muted">Closing an issue never changes the record: DataDesk's checks on the revision still decide whether it can be approved.</p>
+{% else %}<p class="muted">No data issues recorded.</p>{% endif %}
+{% if g.can_request or g.can_decide %}<details><summary>Record an issue</summary><form method="post" action="{% url 'governance' workspace item.id %}">{% csrf_token %}<input type="hidden" name="action" value="issue_record">
+<div class="field"><label for="issue-category">Category</label><select id="issue-category" name="category">{% for key, label in g.categories %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></div>
+<div class="field"><label for="issue-severity">Severity</label><select id="issue-severity" name="severity">{% for key, label in g.severities %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></div>
+<div class="field"><label for="issue-description">What is wrong</label><input id="issue-description" name="description" maxlength="300" required></div>
+<button class="secondary">Record issue</button></form>
+<form method="post" action="{% url 'governance' workspace item.id %}">{% csrf_token %}<input type="hidden" name="action" value="issue_scan"><button class="secondary">Record findings from the current checks</button></form></details>{% endif %}
+</section>
+
+<section class="panel" id="lifecycle"><header><h2>Lifecycle</h2>{% if g.retired %}<span class="status retired">Withdrawn</span>{% else %}<small>Active</small>{% endif %}</header>
+{% if g.retired %}<p>{{ g.notice }} It stays here as history; it can't be reused, revised, approved or exported again.</p>{% endif %}
+{% if g.open_request %}{% with r=g.open_request %}<div class="receipt"><strong>{% if r.action == 'retire' %}Withdrawal requested{% else %}Reinstatement requested{% endif %}</strong> by {{ r.requested_by.username }} · effective {{ r.effective|date:"d M Y" }}<br>
+<small>{% for key, label in g.reasons %}{% if key == r.reason %}{{ label }}{% endif %}{% endfor %}{% if r.replacement %} · replacement {{ r.replacement.material_id }}{% endif %}{% if r.note %} · {{ r.note }}{% endif %}</small>
+{% if g.can_decide and r.requested_by_id != g.user_id %}<form method="post" action="{% url 'governance' workspace item.id %}">{% csrf_token %}<input type="hidden" name="action" value="retire_decide"><input type="hidden" name="request" value="{{ r.pk }}">
+<div class="field"><label for="retire-note">Decision note (required to decline)</label><input id="retire-note" name="note" maxlength="300"></div>
+<div class="actions"><button name="decision" value="approve">Approve</button><button class="secondary" name="decision" value="decline">Decline</button></div></form>
+{% elif r.requested_by_id == g.user_id %}<form method="post" action="{% url 'governance' workspace item.id %}">{% csrf_token %}<input type="hidden" name="action" value="retire_cancel"><input type="hidden" name="request" value="{{ r.pk }}"><p class="muted">Someone else with approval permission decides this request.</p><button class="secondary">Cancel my request</button></form>{% endif %}</div>{% endwith %}
+{% elif g.can_request and g.released %}<details><summary>{% if g.retired %}Request reinstatement{% else %}Request withdrawal{% endif %}</summary><form method="post" action="{% url 'governance' workspace item.id %}">{% csrf_token %}<input type="hidden" name="action" value="{% if g.retired %}reinstate_request{% else %}retire_request{% endif %}">
+<div class="field"><label for="retire-reason">Reason</label><select id="retire-reason" name="reason">{% for key, label in g.reasons %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></div>
+{% if not g.retired %}<div class="field"><label for="retire-replacement">Replacement product code (optional)</label><input id="retire-replacement" name="replacement" maxlength="96"></div>
+<div class="field"><label for="retire-effective">Effective date</label><input id="retire-effective" name="effective" type="date"></div>{% endif %}
+<div class="field"><label for="retire-request-note">Note</label><input id="retire-request-note" name="note" maxlength="300"></div>
+<button class="secondary">Send request</button></form><p class="muted">Nothing is deleted. Approved revisions, exports and history are kept.</p></details>{% endif %}
+</section>
+
+<section class="panel" id="relations"><h2>Related products</h2>
+{% if g.relations %}<ul class="relations">{% for r in g.relations %}<li>{{ r.kind }} <a href="{% url 'item' workspace r.other_id %}">{{ r.code }}</a> {% if r.status == 'proposed' %}<span class="status review">Proposed</span>{% if g.can_decide and r.proposed_by != g.user_id %}<form class="inline" method="post" action="{% url 'governance' workspace item.id %}">{% csrf_token %}<input type="hidden" name="action" value="relation_decide"><input type="hidden" name="relation" value="{{ r.id }}"><button name="decision" value="confirm">Confirm</button> <button class="secondary" name="decision" value="decline">Decline</button></form>{% endif %}{% elif g.can_decide %}<form class="inline" method="post" action="{% url 'governance' workspace item.id %}">{% csrf_token %}<input type="hidden" name="action" value="relation_decide"><input type="hidden" name="relation" value="{{ r.id }}"><button class="secondary" name="decision" value="end">End</button></form>{% endif %}</li>{% endfor %}</ul>
+<p class="muted">A relationship helps people find related records; it never means the products are interchangeable.</p>{% else %}<p class="muted">No related products recorded.</p>{% endif %}
+{% if g.can_request %}<details><summary>Propose a relationship</summary><form method="post" action="{% url 'governance' workspace item.id %}">{% csrf_token %}<input type="hidden" name="action" value="relation_propose">
+<div class="field"><label for="relation-kind">This product…</label><select id="relation-kind" name="kind">{% for key, label in g.relation_kinds %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></div>
+<div class="field"><label for="relation-other">Other product code</label><input id="relation-other" name="other" maxlength="96" required></div>
+<div class="field"><label for="relation-note">Note</label><input id="relation-note" name="note" maxlength="300"></div><button class="secondary">Propose</button></form></details>{% endif %}
+</section>
+
+{% if g.decisions %}<section class="panel"><h2>Duplicate decisions</h2><ul>{% for d in g.decisions %}<li><strong>{% for key, label in g.duplicate_choices %}{% if key == d.decision %}{{ label }}{% endif %}{% endfor %}</strong> · {{ d.other.material_id }} ({% revlabel d.item_id d.item_revision as mine %}{{ mine|lower }} of this product, approved revision {% revno d.other_id d.other_revision %} of {{ d.other.material_id }})<br><small>{{ d.justification }} · {{ d.created|date:"d M Y" }}</small></li>{% endfor %}</ul></section>{% endif %}
+{% endif %}{% endwith %}

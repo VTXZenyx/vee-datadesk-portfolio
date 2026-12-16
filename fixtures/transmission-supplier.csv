@@ -1,0 +1,4 @@
+Item No,Product type,Supplier stock code,Bore (mm),Outside diameter (mm),Overall width (mm),Construction,Closure,Clearance class,Seat (mm),Fixing holes,Mount style,Tooth count,Tooth pitch (mm),Unit price (NZD)
+EXT-R47,Bearing,FIC-X47,20,47,14,Deep groove,Rubber sealed,C3,,,,,,7.55
+EXT-H62,Bearing housing,FIC-H62,,,,,,,62,4,Flange mount,,,12.5
+EXT-P36,Pulley,FIC-P36,20,57.3,,,,,,,,36,5,21.2

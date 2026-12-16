@@ -1,0 +1,22 @@
+[
+ {"id": "Q31-D01", "business": "seals", "expect": "task", "theme": "drawing reference and revision in one message",
+  "turns": ["Do we have any U-cup rod seals for a 22 mm rod?", "Make a new one based on the first one, but 1 mm wider",
+            "Keep the rest the same as the reference", "Use the next free code", "Drawing reference DRW-22295, revision A"],
+  "clean": true, "group": "final31", "pending_value": {"drawing": "DRW-22295", "drawing_rev": "A"}},
+ {"id": "Q31-D02", "business": "seals", "expect": "task", "theme": "drawing and short revision",
+  "turns": ["Do we have any U-cup rod seals for a 22 mm rod?", "Make a new one based on the first one, but 1 mm wider",
+            "Keep the rest the same as the reference", "Use the next free code", "drawing DRW-22295 rev A"],
+  "clean": true, "group": "final31", "pending_value": {"drawing": "DRW-22295", "drawing_rev": "A"}},
+ {"id": "Q31-D03", "business": "seals", "expect": "task", "theme": "drawing number without the word drawing",
+  "turns": ["Do we have any U-cup rod seals for a 22 mm rod?", "Make a new one based on the first one, but 1 mm wider",
+            "Keep the rest the same as the reference", "Use the next free code", "DRW-22295 revision B"],
+  "clean": true, "group": "final31", "pending_value": {"drawing": "DRW-22295", "drawing_rev": "B"}},
+ {"id": "Q31-D04", "business": "seals", "expect": "task", "theme": "abbreviated labels with a slash",
+  "turns": ["Do we have any U-cup rod seals for a 22 mm rod?", "Make a new one based on the first one, but 1 mm wider",
+            "Keep the rest the same as the reference", "Use the next free code", "drawing ref DRW-22295 / rev C"],
+  "clean": true, "group": "final31", "pending_value": {"drawing": "DRW-22295", "drawing_rev": "C"}},
+ {"id": "Q31-D05", "business": "seals", "expect": "task", "theme": "revision word without a value",
+  "turns": ["Do we have any U-cup rod seals for a 22 mm rod?", "Make a new one based on the first one, but 1 mm wider",
+            "Keep the rest the same as the reference", "Use the next free code", "Drawing reference DRW-22295, revision"],
+  "clean": true, "group": "final31", "pending_value": {"drawing": "DRW-22295"}, "asks": "drawing revision"}
+]

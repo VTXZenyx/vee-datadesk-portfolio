@@ -1,0 +1,38 @@
+{% extends 'desk/base.html' %}{% load desk_extras %}{% block title %}Overview{% endblock %}{% block content %}
+<div class="pagehead"><div><p class="kicker">{{ workspace_name }}</p><h1>Overview</h1>
+<p>{% if public_only %}Find an approved product and make its customer workbook.{% elif role == 'reviewer' %}Revisions waiting for an independent decision.{% elif role == 'steward' %}Catalogue health, imports and releases across the workspace.{% else %}Find, create and complete product records.{% endif %}</p></div>
+<div class="actions">{% if can_edit %}<a class="button secondary" href="{% url 'new' workspace %}">Create product</a>{% endif %}</div></div>
+
+{% if can_edit and ai_mode != 'off' %}<section class="panel ask" aria-labelledby="ask-title"><h2 id="ask-title">What do you need?</h2>
+<form method="post" action="{% url 'assistant' workspace %}">{% csrf_token %}<label for="ask" class="visually-hidden">Ask the assistant</label><div class="actions"><input id="ask" name="text" required maxlength="1000" autocomplete="off" placeholder="{% firstof examples.1 'Describe the product you are looking for' %}" class="grow"><button type="submit">Ask</button></div></form>
+{% if examples %}<div class="chips">{% for example in examples|slice:"1:4" %}<form method="post" action="{% url 'assistant' workspace %}">{% csrf_token %}<input type="hidden" name="text" value="{{ example }}"><button class="chip" type="submit">{{ example }}</button></form>{% endfor %}</div>{% endif %}</section>
+{% else %}<form class="panel" method="get" action="{% url 'catalogue' workspace %}" role="search" aria-label="Find a product">
+<label for="quick">Product code or keyword</label><div class="actions"><input id="quick" name="q" type="search" maxlength="96" placeholder="Code, type or material" class="grow"><button type="submit">Find product</button></div></form>{% endif %}
+
+<div class="grid-cards">
+{% if public_only %}
+<a class="stat" href="{% url 'catalogue' workspace %}"><b>{{ data.counts.approved|thousands }}</b><span>Approved products</span></a>
+<a class="stat" href="{% url 'transfers' workspace %}"><b>{{ data.pending_exports|length }}</b><span>Workbooks to check{% if data.pending_exports|length == 5 %} (showing 5){% endif %}</span></a>
+{% else %}
+<a class="stat" href="{% url 'catalogue' workspace %}?status=approved"><b>{{ data.counts.approved|thousands }}</b><span>Approved</span></a>
+<a class="stat" href="{% url 'queue' workspace %}"><b>{{ data.counts.review|thousands }}</b><span>Awaiting review</span></a>
+<a class="stat" href="{% url 'catalogue' workspace %}?status=draft"><b>{{ data.counts.draft|thousands }}</b><span>Drafts</span></a>
+<a class="stat" href="{% url 'catalogue' workspace %}?status=returned"><b>{{ data.counts.returned|thousands }}</b><span>Returned for correction</span></a>
+<a class="stat" href="{% url 'catalogue' workspace %}?status=historical"><b>{{ data.counts.historical|thousands }}</b><span>Imported, not yet verified</span></a>
+{% endif %}
+</div>
+
+<div class="grid-2"><div>
+{% if data.newest %}<section class="panel"><header><h2>Newest approved products</h2><a href="{% url 'catalogue' workspace %}">Catalogue</a></header><ul class="list">{% for row in data.newest %}<li><span><a class="id" href="{% url 'item' workspace row.id %}">{{ row.material_id }}</a> · {{ row.text }}</span><a class="button small secondary" href="{% url 'item' workspace row.id %}" aria-label="Open {{ row.material_id }}">Open</a></li>{% endfor %}</ul></section>{% endif %}
+{% if data.queue is not None %}<section class="panel"><header><h2>Review queue</h2><a href="{% url 'queue' workspace %}">Open queue</a></header>
+{% if data.queue %}<ul class="list">{% for row in data.queue %}<li><span><a class="id" href="{% url 'item' workspace row.id %}">{{ row.material_id }}</a> · {{ row.details }}<br><small>Revision {% revno row.id row.number %}{% if row.submitted_by %} · from {{ row.submitted_by }}{% endif %}</small></span>{% if row.can_decide %}<span class="status review">Ready for you</span>{% elif can_review %}<span class="status superseded">You contributed</span>{% endif %}</li>{% endfor %}</ul>
+{% else %}<p class="muted">Nothing is waiting for review.</p>{% endif %}</section>{% endif %}
+{% if data.attention is not None %}<section class="panel"><header><h2>Needs completion</h2><a href="{% url 'queue' workspace %}">All work</a></header>
+{% if data.attention %}<ul class="list">{% for row in data.attention %}<li><span><a class="id" href="{% url 'item' workspace row.id %}">{{ row.material_id }}</a> · {% revlabel row.id row.number as label %}{{ label|lower }}{% if row.issues %} · {{ row.issues }} detail{{ row.issues|pluralize }} to complete{% endif %}</span><span class="status {{ row.status }}">{{ row.status|title }}</span></li>{% endfor %}</ul>
+{% else %}<p class="muted">No drafts or returned records need attention.</p>{% endif %}</section>{% endif %}
+{% if data.pending_exports %}<section class="panel"><header><h2>Workbooks to check</h2><a href="{% url 'transfers' workspace %}">All exports</a></header><ul class="list">{% for e in data.pending_exports %}<li><span><a class="id" href="{% url 'item' workspace e.item_id %}">{{ e.material_id }}</a> · {{ e.audience|title }} · approved revision {% revno e.item_id e.number %}</span><time>{{ e.created|date:"d M, H:i" }}</time></li>{% endfor %}</ul></section>{% endif %}
+</div>
+<section class="panel"><header><h2>Recent activity</h2><a href="{% url 'activity' workspace %}">All activity</a></header>
+{% if data.recent %}<ul class="list">{% for e in data.recent %}<li><span><strong>{{ e.kind|event_label }}</strong> · <a class="id" href="{% url 'item' workspace e.item_id %}">{{ e.material_id }}</a> <small>{% revlabel e.item_id e.number as label %}{{ label|lower }}</small><br><small>{{ e.actor }}</small></span><time>{{ e.created|date:"d M, H:i" }}</time></li>{% endfor %}</ul>
+{% else %}<p class="muted">No activity yet.</p>{% endif %}</section>
+</div>{% endblock %}

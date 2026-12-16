@@ -1,0 +1,29 @@
+{% extends 'desk/base.html' %}{% block title %}{% if family %}Edit {{ family.label }}{% else %}Add product family{% endif %}{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'onboarding' workspace %}">‹ Business setup</a>
+<div class="pagehead"><div><h1>{% if family %}Edit {{ family.label }}{% else %}Add product family{% endif %}</h1>
+{% if not family %}<p>Describe one kind of product your business records and the details each one needs. The catalogue, the assistant, checks and Excel follow from it.</p>{% endif %}{% if family %}<p>Current version {{ family.version }}. Saving creates a new version for future work. Approved records keep their original definition and follow current visibility rules.</p>{% endif %}</div></div>
+<form method="post" data-guard data-family-editor>
+  {% csrf_token %}{{ form.version }}{{ form.version.errors }}
+  <section class="panel">
+    {{ form.non_field_errors }}
+    <div class="fieldgrid">
+      {% for field in form.visible_fields %}{% if field.name != 'key' and field.name != 'comparisons' and field.name != 'description_fields' or field.name == 'description_fields' and field.field.choices %}<div class="field">{{ field.as_field_group }}</div>{% endif %}{% endfor %}
+    </div>
+    <details{% if form.key.errors or form.comparisons.errors %} open{% endif %}><summary>More options</summary><div class="fieldgrid"><div class="field">{{ form.comparisons.as_field_group }}</div><div class="field">{{ form.key.as_field_group }}</div></div></details>
+  </section>
+  <section class="panel">
+    <header><h2>Details to record</h2></header>
+    {{ fields.management_form }}{{ fields.non_form_errors }}
+    <div data-family-fields>
+      {% for field_form in fields %}
+        {% include 'desk/_family_field.html' with field_form=field_form %}
+      {% endfor %}
+    </div>
+    <template data-family-template>{% include 'desk/_family_field.html' with field_form=fields.empty_form %}</template>
+    <button type="button" class="secondary" data-add-field>Add a detail</button>
+    <small class="minor">Up to {{ fields.max_num }} details per family.</small>
+  </section>
+  <div class="actions"><button type="submit">Save family</button><a href="{% url 'onboarding' workspace %}">Cancel</a></div>
+</form>
+{% endblock %}

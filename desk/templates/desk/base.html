@@ -1,0 +1,44 @@
+{% load static desk_extras %}<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="same-origin"><title>{% block title %}Workspace{% endblock %} · VEE DataDesk</title>
+<link rel="stylesheet" href="{% static 'desk/workspace.css' %}"><script src="{% static 'desk/guard.js' %}" defer></script></head>
+<body><a class="skip" href="#main">Skip to main content</a>
+{% if workspace %}
+<div class="shell">
+<aside class="sidebar" aria-label="Application">
+  <a class="brand" href="{% url 'overview' workspace %}"><span class="brand-mark" aria-hidden="true">VD</span><b>VEE</b><span>DataDesk</span></a>
+  <div class="workspace-name">{{ workspace_name }}</div>
+  <nav class="nav" aria-label="Workspace">
+    <a href="{% url 'overview' workspace %}"{% if section == 'overview' %} aria-current="page"{% endif %}>{% icon "overview" %}<span class="name">Overview</span></a>
+    {% if can_edit %}<a href="{% url 'assistant' workspace %}"{% if section == 'assistant' %} aria-current="page"{% endif %}>{% icon "assistant" %}<span class="name">Assistant</span> <span class="tag{% if ai_mode == 'live' %} live{% endif %}">{% if ai_mode == 'live' %}live AI{% elif ai_mode == 'fixture' %}AI fixture{% elif ai_mode == 'simulated' %}no AI{% else %}off{% endif %}</span></a>{% endif %}
+    <a href="{% url 'catalogue' workspace %}"{% if section == 'catalogue' %} aria-current="page"{% endif %}>{% icon "catalogue" %}<span class="name">Catalogue</span></a>
+    {% if can_edit %}<a href="{% url 'new' workspace %}"{% if section == 'new' %} aria-current="page"{% endif %}>{% icon "new" %}<span class="name">Create product</span></a>{% endif %}
+    {% if not public_only %}<a href="{% url 'queue' workspace %}"{% if section == 'queue' %} aria-current="page"{% endif %}>{% icon "queue" %}<span class="name">Review queue</span>{% if review_count %} <span class="count">{{ review_count }}</span>{% endif %}</a>{% endif %}
+    {% if can_import or can_export %}<a href="{% url 'transfers' workspace %}"{% if section == 'transfers' %} aria-current="page"{% endif %}>{% icon "transfers" %}<span class="name">{% if can_import %}Excel import &amp; export{% else %}Excel export{% endif %}</span></a>{% endif %}
+    <span class="navgroup">Business</span>
+    {% if can_knowledge %}<a href="{% url 'knowledge' workspace %}"{% if section == 'knowledge' %} aria-current="page"{% endif %}>{% icon "knowledge" %}<span class="name">Business knowledge</span></a>{% endif %}
+    <a href="{% url 'activity' workspace %}"{% if section == 'activity' %} aria-current="page"{% endif %}>{% icon "activity" %}<span class="name">Activity</span></a>
+    {% if can_review and not can_manage %}<a href="{% url 'export_profiles' workspace %}"{% if section == 'onboarding' %} aria-current="page"{% endif %}>{% icon "transfers" %}<span class="name">Export layouts</span></a>{% endif %}
+    {% if can_manage %}<a href="{% url 'onboarding' workspace %}"{% if section == 'onboarding' %} aria-current="page"{% endif %}>{% icon "onboarding" %}<span class="name">Business setup</span></a>{% endif %}
+    {% if can_manage %}<a href="{% url 'team' workspace %}"{% if section == 'team' %} aria-current="page"{% endif %}>{% icon "team" %}<span class="name">Team &amp; permissions</span></a>{% endif %}
+  </nav>
+  <div class="account"><div><strong>{{ request.user.get_username }}</strong><span>{{ role_label }}</span></div>
+    <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit">Sign out</button></form></div>
+</aside>
+<div class="main">
+  <header class="topbar">
+    <form method="get" action="{% url 'catalogue' workspace %}" role="search">
+      <input id="global-search" name="q" type="search" placeholder="Search products by code, type or material" aria-label="Search products" maxlength="96"><button class="secondary" type="submit">Go</button></form>
+    <span class="crumbs">Fictional synthetic data · local workspace</span>
+  </header>
+  <main id="main" class="content {% block bodyclass %}{% endblock %}" tabindex="-1">
+    {% for message in messages %}<p class="notice {% if message.level_tag == 'error' %}warn{% else %}ok{% endif %}" role="{% if message.level_tag == 'error' %}alert{% else %}status{% endif %}">{{ message }}</p>{% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="footer"><span>VEE DataDesk</span><span>Synthetic records only. Not for customer data.</span></footer>
+</div>
+</div>
+{% else %}
+<main id="main" tabindex="-1">{% block standalone %}<div class="login-page"><div class="panel login-card">{% block content_plain %}{% endblock %}</div></div>{% endblock %}</main>
+{% endif %}
+</body></html>

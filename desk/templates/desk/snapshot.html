@@ -1,0 +1,4 @@
+{% extends 'desk/base.html' %}{% block title %}Approved revision {{ revision_number }}{% endblock %}{% block content %}
+<a class="back" href="{% url 'item' workspace item.id %}">‹ Product record</a>
+<div class="pagehead"><div><p class="kicker">Approved snapshot · read only</p><h1 class="itemid">{{ item.material_id }}</h1><div class="meta">Approved revision {{ revision_number }} · {{ approved_at|date:"d M Y, H:i" }} <span class="status approved">Approved</span></div></div></div>
+<section class="panel narrow"><h2>Approved facts</h2><dl class="facts">{% for label, value in facts %}<dt>{{ label }}</dt><dd>{{ value|default:"Missing" }}</dd>{% endfor %}</dl></section>{% endblock %}

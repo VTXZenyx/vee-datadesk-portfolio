@@ -1,0 +1,7 @@
+<fieldset class="family-field">
+  <legend>Detail</legend>
+  {{ field_form.non_field_errors }}
+  <div class="fieldgrid">{% for field in field_form %}{% if field.name in 'label kind unit access choices' %}<div class="field">{{ field.as_field_group }}</div>{% endif %}{% endfor %}</div>
+  <div class="checks">{% for field in field_form %}{% if field.name == 'required' or field.name == 'reuse' or field.name == 'DELETE' %}<div class="check">{{ field.errors }}{{ field }} <label for="{{ field.id_for_label }}">{% if field.name == 'DELETE' %}Remove this detail{% else %}{{ field.label }}{% endif %}</label></div>{% endif %}{% endfor %}</div>
+  <details{% if field_form.key.errors or field_form.synonyms.errors or field_form.depends_on.errors %} open{% endif %}><summary>More options</summary><div class="fieldgrid">{% for field in field_form %}{% if field.name == 'synonyms' or field.name == 'depends_on' or field.name == 'key' %}<div class="field">{{ field.as_field_group }}</div>{% endif %}{% endfor %}</div></details>
+</fieldset>

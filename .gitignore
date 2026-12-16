@@ -1,0 +1,28 @@
+# Local state: database cluster, generated credentials, accounts, backups and browsers (created by the scripts)
+.local/
+.env
+.env.*
+!.env.example
+*.dump
+*.dump.enc
+*.sqlite3
+*.pem
+*.key
+uploads/
+exports/
+# Python and tools
+.venv/
+__pycache__/
+*.py[cod]
+.ruff_cache/
+.pytest_cache/
+coverage.xml
+.coverage
+# Browser tests
+test-results/
+playwright-report/
+# Editors and systems
+.DS_Store
+.idea/
+.vscode/
+*.log

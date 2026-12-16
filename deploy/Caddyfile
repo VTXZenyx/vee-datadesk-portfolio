@@ -1,0 +1,46 @@
+# DataDesk reverse proxy template (Session 17). NOT exercised with a public certificate.
+# Replace datadesk.example.com with the agreed host name. Caddy obtains and renews the certificate
+# automatically when the name resolves to this server and ports 80/443 are reachable.
+# Static files are served by WhiteNoise inside the application, so no file_server block is needed.
+
+datadesk.example.com {
+	encode zstd gzip
+
+	# Health probes stay on the loopback supervisor; do not expose them publicly.
+	@health path /health/*
+	respond @health 404
+
+	reverse_proxy 127.0.0.1:8000 {
+		header_up X-Forwarded-Proto {scheme}
+		transport http {
+			read_timeout 75s
+		}
+	}
+
+	# Session 18: workbook imports are up to 5 MiB (Django refuses anything over 6 MiB); 4MB here refused valid imports.
+	request_body {
+		max_size 7MB
+	}
+
+	header {
+		-Server
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+	}
+
+	log {
+		output file /var/log/caddy/datadesk-access.log {
+			roll_size 20MiB
+			roll_keep 10
+		}
+		# Query strings can hold search text, so the whole URI is dropped (the application log keeps paths
+		# without query strings); method, status and timing remain.
+		format filter {
+			wrap json
+			fields {
+				request>uri delete
+				request>headers delete
+				request>remote_ip delete
+			}
+		}
+	}
+}

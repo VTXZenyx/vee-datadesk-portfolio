@@ -1,0 +1,47 @@
+# systemd unit template for one customer's DataDesk server (Session 17). Not exercised on Linux.
+# Secrets are injected with systemd credentials (never in this file or the environment file):
+#   systemd-creds encrypt --name=secret_key secret.txt /etc/credstore.encrypted/datadesk.secret_key
+[Unit]
+Description=VEE DataDesk (customer workspace)
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=datadesk
+Group=datadesk
+WorkingDirectory=/opt/datadesk/app
+EnvironmentFile=/etc/datadesk/datadesk.env
+LoadCredentialEncrypted=secret_key:/etc/credstore.encrypted/datadesk.secret_key
+LoadCredentialEncrypted=db_password:/etc/credstore.encrypted/datadesk.db_password
+Environment=DATADESK_SECRET_KEY_FILE=%d/secret_key
+Environment=DATADESK_DB_APP_PASSWORD_FILE=%d/db_password
+# --startup fails only on unsafe configuration, database or tenant problems (Session 18): a stale backup
+# or an uncertain AI charge raises an alert from the scheduled diagnosis but never keeps DataDesk down.
+ExecStartPre=/opt/datadesk/app/.venv/bin/python manage.py diagnose --production --startup
+ExecStart=/opt/datadesk/app/.venv/bin/gunicorn -c deploy/gunicorn.conf.py config.wsgi
+ExecReload=/bin/kill -s HUP $MAINPID
+KillMode=mixed
+TimeoutStopSec=40
+Restart=on-failure
+RestartSec=5
+
+# Resource limits for a small pilot server.
+MemoryMax=1G
+TasksMax=128
+LimitNOFILE=4096
+
+# Hardening.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/datadesk
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

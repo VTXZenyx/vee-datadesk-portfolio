@@ -1,0 +1,48 @@
+{% extends 'desk/base.html' %}{% load desk_extras %}{% block title %}Business knowledge{% endblock %}{% block content %}
+<div class="pagehead"><div><h1>Business knowledge</h1>
+<p>How your company names, classifies and describes products. DataDesk proposes conventions it finds in approved records and approved corrections; nothing is used until someone other than the proposer approves it. Technical values are never learned.</p></div>
+<div class="actions">{% if can_propose %}<form method="post" action="{% url 'knowledge_action' workspace 'analyse' %}">{% csrf_token %}<button type="submit">Find conventions in approved records</button></form>{% endif %}</div></div>
+<p class="minor">Current version: <strong>{{ current }}</strong>{% if not current %} (standard formats only){% endif %}. Approved products keep the version they were approved with.</p>
+
+<section class="panel"><header><h2>Waiting for approval</h2><span class="status draft">{{ proposed|length }}</span></header>
+{% if proposed %}{% for k in proposed %}<article class="receipt"><p><span class="badge">{{ k.kind_name }}</span>{% if k.family %} <small>{{ k.family_label }}</small>{% endif %} <strong>{{ k.sentence }}</strong></p>
+<p class="minor">If approved: {{ k.effect }}</p>
+<p class="minor">{{ k.reason }} Proposed by {{ k.proposed_by.get_username }}{% if k.origin == 'analysis' %} (DataDesk analysis){% endif %} · {{ k.created|date:"d M, H:i" }}{% if k.version > 1 %} · replaces version {{ k.version|add:"-1" }}{% endif %}</p>
+{% if k.evidence %}<details><summary>Supporting examples ({% if k.support > k.evidence|length %}showing {{ k.evidence|length }} of {{ k.support }}{% else %}{{ k.support }}{% endif %})</summary><ul>{% for e in k.evidence %}<li>{% if e.item %}<a class="id" href="{% url 'item' workspace e.item %}">{{ e.material_id }}</a> approved revision {% revno e.item e.revision %}{% if e.value %}: “{{ e.value }}”{% endif %}{% else %}{{ e.value }}{% endif %}</li>{% endfor %}</ul></details>{% endif %}
+{% if k.exceptions %}<details><summary>Exceptions ({{ k.exceptions|length }})</summary><ul>{% for e in k.exceptions %}<li><a class="id" href="{% url 'item' workspace e.item %}">{{ e.material_id }}</a>{% if e.value %}: “{{ e.value }}”{% endif %}</li>{% endfor %}</ul></details>{% endif %}
+{% if k.preview %}<div class="tablewrap"><table><thead><tr><th>Product</th><th>Current short description</th><th>With this format</th></tr></thead><tbody>{% for p in k.preview %}<tr><td class="id">{{ p.material_id }}</td><td>{{ p.before }}</td><td>{{ p.after }}{% if p.over %} <span class="status returned">over 40</span>{% endif %}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+{% if can_approve %}<div class="actions">{% if k.proposed_by_id != request.user.pk %}<form method="post" action="{% url 'knowledge_action' workspace 'approve' %}">{% csrf_token %}<input type="hidden" name="item" value="{{ k.pk }}"><button class="small" type="submit">Approve</button></form>
+<form method="post" action="{% url 'knowledge_action' workspace 'reject' %}">{% csrf_token %}<input type="hidden" name="item" value="{{ k.pk }}"><button class="small secondary" type="submit">Reject</button></form>{% else %}<small class="muted">You proposed this, so someone else must decide.</small>{% endif %}</div>{% else %}<p class="minor">Waiting for approval by someone with permission to approve business knowledge. It has no effect until then.</p>{% endif %}
+</article>{% endfor %}{% else %}<p class="muted">Nothing is waiting.</p>{% endif %}</section>
+
+<div class="grid-2"><div>
+<section class="panel"><header><h2>In use</h2><span class="status approved">{{ active|length }}</span></header>
+{% if active %}<ul class="list">{% for k in active %}<li><span><span class="badge">{{ k.kind_name }}</span>{% if k.family %} <small>{{ k.family_label }}</small>{% endif %} {{ k.sentence }}<br><small>Version {{ k.version }} · approved by {{ k.decided_by.get_username }} · {{ k.effect }}</small>
+{% if k.evidence %}<details><summary>Evidence ({{ k.support }} approved record{{ k.support|pluralize }}{% if k.exceptions %}, {{ k.exceptions|length }} exception{{ k.exceptions|length|pluralize }}{% endif %})</summary><ul>{% for e in k.evidence %}<li>{% if e.item %}<a class="id" href="{% url 'item' workspace e.item %}">{{ e.material_id }}</a> revision {% revno e.item e.revision %}{% if e.value %}: “{{ e.value }}”{% endif %}{% else %}{{ e.value }}{% endif %}</li>{% endfor %}{% for e in k.exceptions %}<li>Exception: {% if e.item %}<a class="id" href="{% url 'item' workspace e.item %}">{{ e.material_id }}</a>{% endif %}{% if e.value %} “{{ e.value }}”{% endif %}</li>{% endfor %}</ul></details>{% endif %}
+{% if k.kind == 'term' and can_propose %}<form method="post" class="actions" action="{% url 'knowledge_action' workspace 'revise' %}">{% csrf_token %}<input type="hidden" name="item" value="{{ k.pk }}"><label class="muted inline" for="rev-{{ k.pk }}">Prefer instead</label><select id="rev-{{ k.pk }}" name="preferred">{% for v in k.spellings %}{% if not forloop.first %}<option>{{ v }}</option>{% endif %}{% endfor %}</select><button class="small secondary" type="submit">Propose revision</button></form>{% endif %}</span>
+{% if can_approve %}<form method="post" action="{% url 'knowledge_action' workspace 'retire' %}">{% csrf_token %}<input type="hidden" name="item" value="{{ k.pk }}"><button class="small secondary" type="submit">Retire</button></form>{% endif %}</li>{% endfor %}</ul>
+{% else %}<p class="muted">No approved conventions yet. Descriptions use the standard format.</p>{% endif %}</section>
+
+{% if can_propose %}<section class="panel"><h2>Propose a search term</h2>
+{% if misses %}<p class="minor">Words employees searched for that DataDesk didn't recognise: {% for w, n in misses %}<strong>{{ w }}</strong> ({{ n }}){% if not forloop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
+<form method="post" action="{% url 'knowledge_action' workspace 'alias' %}">{% csrf_token %}
+<div class="fieldgrid"><div class="field"><label for="alias-word">Word employees use</label><input id="alias-word" name="word" maxlength="30" required placeholder="e.g. nitrile"></div>
+<div class="field"><label for="alias-field">It means this</label><select id="alias-field" name="field"><option value="grade">Material grade</option><option value="classification">Classification</option></select></div></div>
+<div class="field"><label for="alias-values">Exact values (comma separated)</label><input id="alias-values" name="values" required placeholder="{{ vocab.grade|slice:':2'|join:', ' }}"><small>Grades in approved records: {{ vocab.grade|join:", " }}. Classifications: {{ vocab.classification|join:", " }}.</small></div>
+<div class="field"><label for="alias-family">Applies to</label><select id="alias-family" name="family"><option value="">All products</option>{% for key, label in families.items %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></div>
+<button type="submit">Propose search term</button></form></section>
+
+<section class="panel"><h2>Propose a description format</h2>
+<form method="post" action="{% url 'knowledge_action' workspace 'description' %}">{% csrf_token %}
+<div class="field"><label for="d-short">Customer short description (max 40 characters when filled in)</label><input id="d-short" name="short" maxlength="120" required value="{{ defaults.short }}"></div>
+<div class="field"><label for="d-long">Customer description</label><input id="d-long" name="long" maxlength="120" required value="{{ defaults.long }}"><small>Seals and gaskets: {family} {classification} {grade} {nominal}. Other families: {label} and the family's customer-visible field names (see Business setup). Customer descriptions never include drawings, suppliers, notes or cost.</small></div>
+<div class="field"><label for="d-family">Applies to</label><select id="d-family" name="family"><option value="">All seals and gaskets</option>{% for key, label in families.items %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></div>
+<button type="submit">Propose format</button></form></section>{% endif %}
+</div><div>
+<section class="panel"><h2>Version history</h2>
+{% if versions %}<ul class="list">{% for v in versions %}<li><span><strong>Version {{ v.number }}</strong> · {{ v.change }}<br><small>{{ v.actor.get_username }} · {{ v.created|date:"d M Y, H:i" }} · {{ v.snapshot|length }} item{{ v.snapshot|length|pluralize }} in use</small></span>
+{% if can_approve and v.number != current %}<form method="post" action="{% url 'knowledge_action' workspace 'rollback' %}">{% csrf_token %}<input type="hidden" name="version" value="{{ v.number }}"><button class="small secondary" type="submit">Roll back to this</button></form>{% endif %}</li>{% endfor %}
+{% if can_approve and current %}<li><span><strong>Version 0</strong> · standard formats, no conventions</span><form method="post" action="{% url 'knowledge_action' workspace 'rollback' %}">{% csrf_token %}<input type="hidden" name="version" value="0"><button class="small secondary" type="submit">Roll back to this</button></form></li>{% endif %}</ul>
+{% else %}<p class="muted">No changes yet.</p>{% endif %}</section>
+{% if past %}<section class="panel"><h2>Retired and rejected</h2><ul class="list">{% for k in past %}<li><span>{{ k.sentence }}<br><small>{{ k.get_status_display|default:k.status|title }}</small></span></li>{% endfor %}</ul></section>{% endif %}
+</div></div>{% endblock %}

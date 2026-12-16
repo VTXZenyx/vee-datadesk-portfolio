@@ -1,0 +1,5 @@
+{% if governance.can_request or governance.can_decide %}<details><summary>Record a duplicate decision</summary><form method="post" action="{% url 'governance' workspace item.id %}">{% csrf_token %}<input type="hidden" name="action" value="duplicate_decide">
+<div class="field"><label for="dup-other">Other product</label><select id="dup-other" name="other">{% for d in candidates %}<option value="{{ d.material_id }}">{{ d.material_id }}</option>{% endfor %}</select></div>
+<div class="field"><label for="dup-decision">Decision</label><select id="dup-decision" name="decision">{% for key, label in governance.duplicate_choices %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></div>
+<div class="field"><label for="dup-why">Why</label><input id="dup-why" name="justification" maxlength="300" required></div>
+<button class="secondary">Record decision</button></form><p class="muted">DataDesk never merges or deletes records. A decision applies only while the compared values stay the same.</p></details>{% endif %}

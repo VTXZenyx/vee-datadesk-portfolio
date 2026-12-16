@@ -1,0 +1,9 @@
+{% extends 'desk/base.html' %}{% block title %}Import preview{% endblock %}{% block content %}
+<a class="back" href="{% url 'import' workspace %}">‹ Excel import</a>
+<div class="pagehead"><div><h1>Import preview</h1><p>{{ count }} product row{{ count|pluralize }} · {{ batch.status|title }} · profile products-v1. Imported rows become unverified historical records.</p></div></div>
+{% if batch.diagnostics %}<section class="panel"><h2>Import diagnostics</h2><ul class="checks">{% for d in batch.diagnostics %}<li><span class="k {% if d.severity == 'blocking' %}conflict{% else %}unknown{% endif %}">Row {{ d.row }} · {{ d.severity|title }}</span><span>{{ d.message }}</span></li>{% endfor %}</ul></section>{% endif %}
+<section class="panel flush"><header><h2>Column mapping and sample</h2><small>Up to 25 staged rows</small></header>
+<div class="tablewrap" tabindex="0" aria-label="Scrollable import mapping"><table><thead><tr>{% for key,label in columns %}<th scope="col">{{ label }}<br><code>{{ key }}</code></th>{% endfor %}</tr></thead><tbody>
+{% for row in rows %}<tr>{% for value in row %}<td>{{ value|default:"—" }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
+<details class="pagination"><summary>Source fingerprint</summary><code>{{ batch.sha256 }}</code></details></section>
+{% if batch.can_confirm %}<form class="panel narrow" method="post">{% csrf_token %}<label class="check"><input type="checkbox" name="confirm" value="yes" required>I checked the field mapping and source rows.</label><div class="formbar"><button>Confirm import</button></div></form>{% elif batch.status == 'confirmed' %}<p class="notice ok">This source has already been imported. <a href="{% url 'catalogue' workspace %}">Return to catalogue</a></p>{% else %}<p class="alert bad" role="alert">Import blocked. Correct the indicated rows in a new workbook copy and preview that copy.</p>{% endif %}{% endblock %}

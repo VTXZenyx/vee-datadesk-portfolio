@@ -1,0 +1,1 @@
+<span class="mode {{ provider.mode }}" title="{{ provider.label }}">{% if provider.mode == 'live' %}Live AI · OpenAI{% elif provider.mode == 'fixture' %}Offline AI fixture · no network{% elif provider.mode == 'simulated' %}No AI model · DataDesk rules{% else %}AI off · manual only{% endif %}</span>

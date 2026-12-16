@@ -1,0 +1,3 @@
+{% extends 'desk/base.html' %}{% block title %}Choose workspace{% endblock %}{% block content_plain %}
+<a class="brand" href="{% url 'home' %}"><span class="brand-mark" aria-hidden="true">VD</span><b>VEE</b><span>DataDesk</span></a>
+<h1>Choose workspace</h1><ul class="list">{% for membership in memberships %}<li><a href="{% url 'overview' membership.workspace_id %}">{{ membership.workspace.name }}</a><span class="muted">{{ membership.role|title }}</span></li>{% endfor %}</ul>{% endblock %}

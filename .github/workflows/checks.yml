@@ -1,0 +1,92 @@
+name: Repository checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+# A newer push to the same pull request replaces its older run. Runs on main never replace each other (Session 28):
+# each gets its own group, so a merge is always checked to the end.
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.ref) || format('run-{0}', github.run_id) }}
+  cancel-in-progress: true
+
+jobs:
+  static:
+    name: Static checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.12"
+      - name: Install locked dependencies
+        run: uv sync --locked --no-dev
+      - name: Compile
+        run: uv run python -m compileall -q config desk scripts
+      - name: Django system check and missing migrations
+        env:
+          DATADESK_SECRET_KEY: ci-only-not-secret
+          DATADESK_STATE: ${{ runner.temp }}/datadesk-state
+        run: |
+          uv run python manage.py check
+          uv run python manage.py makemigrations --check --dry-run
+      - name: Credential and local-state scan
+        run: |
+          if git ls-files | grep -E '^\.local/|\.env$|\.dump$|\.sqlite3?$|accounts\.json$'; then
+            echo "Local state or credential files are tracked."; exit 1; fi
+          if git grep -nE 'sk-(proj-)?[A-Za-z0-9_-]{20,}|BEGIN (RSA|OPENSSH|EC) PRIVATE KEY' -- ':!*.lock'; then
+            echo "Possible credential found."; exit 1; fi
+
+  regression:
+    name: PostgreSQL and Chromium
+    runs-on: ubuntu-latest
+    # The suite took 2–4 minutes before Session 27.1 and 7 to over 15 at its end: about 33 catalogue queries per
+    # assistant turn under stale test-table statistics (D-176). Fixed in the code, not by a longer limit;
+    # the slowest tests are printed so a new regression is visible before it reaches the limit.
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: ci-postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATADESK_SECRET_KEY: ci-only-not-secret
+      DATADESK_DB_HOST: 127.0.0.1
+      DATADESK_DB_PORT: "5432"
+      DATADESK_DB_PASSWORD: ci-desk-test
+      DATADESK_TEST_NAME: test_datadesk_ci
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.12"
+      - name: Install locked test dependencies
+        run: uv sync --locked
+      - name: Configure isolated database roles
+        env:
+          PGPASSWORD: ci-postgres
+        run: |
+          psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE desk_app LOGIN NOCREATEDB;
+          CREATE ROLE desk_test LOGIN CREATEDB PASSWORD 'ci-desk-test';
+          GRANT desk_app TO desk_test WITH INHERIT FALSE, SET TRUE;
+          CREATE DATABASE datadesk_checks OWNER desk_test;
+          SQL
+      - name: Install Chromium and system libraries
+        run: uv run playwright install --with-deps chromium
+      - name: Run full regression suite
+        env:
+          DATADESK_STATE: ${{ runner.temp }}/datadesk-state
+        run: uv run python manage.py test --noinput --durations 15
