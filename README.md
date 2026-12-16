@@ -162,7 +162,7 @@ message and returns structured operations, such as "change the width by +1 mm on
 
 Without a model, DataDesk's own interpreter handles the same requests, with plainer wording working best. The assistant is
 built so that a wrong reading leads to a question or a refusal, never to a silently wrong value: it never invents
-specifications, suitability or equivalence. See [Hybrid assistant](docs/ARCHITECTURE.md#hybrid-assistant).
+specifications, suitability or equivalence. See [Hybrid assistant](docs/ARCHITECTURE.md#5-hybrid-assistant).
 
 ## Evidence provenance
 
